@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Builder Bot | Admin Dashboard</title>
+    <meta name="theme-color" content="#5865F2">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050510;
+            --bg2: #0a0a1f;
+            --bg-card: #0f0f2a;
+            --bg-card-hover: #141435;
+            --bg-sidebar: #08081a;
+            --accent: #5865F2;
+            --accent-light: #7289da;
+            --accent2: #a855f7;
+            --accent3: #06d6a0;
+            --accent4: #f59e0b;
+            --red: #ef4444;
+            --text: #ffffff;
+            --text2: #c4c4e0;
+            --text3: #6b6b8d;
+            --border: rgba(88,101,242,0.12);
+            --border-hover: rgba(88,101,242,0.35);
+            --grad: linear-gradient(135deg, #5865F2, #a855f7, #06d6a0);
+            --grad2: linear-gradient(135deg, #5865F2 0%, #a855f7 100%);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; min-height:100vh; }
+
+        /* ── Glowing Orbs ── */
+        .orbs { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+        .orb { position:absolute; border-radius:50%; filter:blur(120px); }
+        .orb-1 { width:600px; height:600px; background:rgba(88,101,242,0.06); top:-200px; left:-200px; animation:orbMove 30s infinite ease-in-out; }
+        .orb-2 { width:400px; height:400px; background:rgba(168,85,247,0.04); bottom:-100px; right:-100px; animation:orbMove 25s infinite ease-in-out reverse; }
+        @keyframes orbMove { 0%,100%{transform:translate(0,0)} 25%{transform:translate(60px,-40px)} 50%{transform:translate(-30px,60px)} 75%{transform:translate(40px,30px)} }
+
+        /* ── Login Screen ── */
+        .login-screen { position:fixed; inset:0; z-index:9999; background:var(--bg); display:flex; align-items:center; justify-content:center; transition:opacity 0.5s, visibility 0.5s; }
+        .login-screen.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+        .login-box { background:var(--bg-card); border:1px solid var(--border); border-radius:20px; padding:3rem; width:420px; max-width:90vw; text-align:center; box-shadow:0 0 80px rgba(88,101,242,0.1); }
+        .login-box h1 { font-family:'Space Grotesk',sans-serif; font-size:1.8rem; font-weight:800; margin-bottom:0.5rem; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .login-box p { color:var(--text3); font-size:0.9rem; margin-bottom:2rem; }
+        .login-box input { width:100%; padding:0.85rem 1.2rem; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:0.95rem; font-family:'Inter',sans-serif; outline:none; transition:border-color 0.3s; margin-bottom:1rem; }
+        .login-box input:focus { border-color:var(--accent); }
+        .login-box input::placeholder { color:var(--text3); }
+        .login-box .btn { width:100%; justify-content:center; padding:0.85rem; font-size:1rem; }
+        .login-error { color:var(--red); font-size:0.85rem; margin-top:0.5rem; display:none; }
+
+        /* ── Layout ── */
+        .app { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+        /* ── Sidebar ── */
+        .sidebar { width:260px; background:var(--bg-sidebar); border-right:1px solid var(--border); padding:1.5rem 0; display:flex; flex-direction:column; position:fixed; top:0; left:0; bottom:0; z-index:100; transition:transform 0.3s; }
+        .sidebar-logo { padding:0 1.5rem; margin-bottom:2rem; }
+        .sidebar-logo h2 { font-family:'Space Grotesk',sans-serif; font-size:1.3rem; font-weight:800; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .sidebar-logo span { font-size:0.75rem; color:var(--text3); }
+        .sidebar-nav { flex:1; }
+        .nav-item { display:flex; align-items:center; gap:0.8rem; padding:0.75rem 1.5rem; color:var(--text3); cursor:pointer; transition:all 0.2s; font-size:0.9rem; font-weight:500; border-left:3px solid transparent; }
+        .nav-item:hover { color:var(--text2); background:rgba(88,101,242,0.05); }
+        .nav-item.active { color:var(--accent-light); background:rgba(88,101,242,0.08); border-left-color:var(--accent); }
+        .nav-item svg { width:20px; height:20px; flex-shrink:0; }
+        .nav-section { padding:0.5rem 1.5rem; font-size:0.7rem; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; font-weight:600; margin-top:1.5rem; margin-bottom:0.5rem; }
+        .sidebar-footer { padding:1rem 1.5rem; border-top:1px solid var(--border); }
+        .sidebar-footer .status { display:flex; align-items:center; gap:0.5rem; font-size:0.8rem; color:var(--text3); }
+        .sidebar-footer .status .dot { width:8px; height:8px; background:var(--accent3); border-radius:50%; box-shadow:0 0 8px var(--accent3); animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+        /* ── Main Content ── */
+        .main { flex:1; margin-left:260px; padding:2rem; }
+
+        /* ── Header ── */
+        .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; }
+        .page-header h1 { font-family:'Space Grotesk',sans-serif; font-size:1.8rem; font-weight:700; }
+        .page-header .sub { color:var(--text3); font-size:0.85rem; margin-top:0.3rem; }
+
+        /* ── Buttons ── */
+        .btn { padding:0.6rem 1.4rem; border-radius:10px; border:none; font-weight:600; font-size:0.85rem; cursor:pointer; text-decoration:none; transition:all 0.3s; display:inline-flex; align-items:center; gap:0.5rem; font-family:'Inter',sans-serif; }
+        .btn-accent { background:var(--accent); color:#fff; }
+        .btn-accent:hover { background:#4752c4; transform:translateY(-2px); box-shadow:0 4px 20px rgba(88,101,242,0.3); }
+        .btn-danger { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.2); }
+        .btn-danger:hover { background:rgba(239,68,68,0.25); }
+        .btn-ghost { background:rgba(255,255,255,0.04); color:var(--text2); border:1px solid var(--border); }
+        .btn-ghost:hover { border-color:var(--border-hover); background:rgba(88,101,242,0.08); }
+        .btn-sm { padding:0.4rem 0.9rem; font-size:0.8rem; border-radius:8px; }
+        .btn-success { background:rgba(6,214,160,0.15); color:var(--accent3); border:1px solid rgba(6,214,160,0.2); }
+
+        /* ── Stats Cards ── */
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1.2rem; margin-bottom:2rem; }
+        .stat-card { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:1.5rem; transition:all 0.3s; }
+        .stat-card:hover { border-color:var(--border-hover); transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+        .stat-card .label { font-size:0.8rem; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:0.5rem; display:flex; align-items:center; gap:0.4rem; }
+        .stat-card .value { font-family:'Space Grotesk',sans-serif; font-size:2.2rem; font-weight:800; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .stat-card .change { font-size:0.8rem; margin-top:0.3rem; }
+        .stat-card .change.up { color:var(--accent3); }
+        .stat-card .change.down { color:var(--red); }
+
+        /* ── Data Table ── */
+        .table-wrap { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:2rem; }
+        .table-header { display:flex; justify-content:space-between; align-items:center; padding:1.2rem 1.5rem; border-bottom:1px solid var(--border); }
+        .table-header h3 { font-family:'Space Grotesk',sans-serif; font-size:1.1rem; font-weight:700; }
+        .table-header .count { background:rgba(88,101,242,0.15); color:var(--accent-light); padding:0.2rem 0.7rem; border-radius:20px; font-size:0.75rem; font-weight:600; }
+        table { width:100%; border-collapse:collapse; }
+        th { text-align:left; padding:0.8rem 1.5rem; font-size:0.75rem; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; border-bottom:1px solid var(--border); background:rgba(255,255,255,0.02); }
+        td { padding:1rem 1.5rem; font-size:0.9rem; border-bottom:1px solid rgba(255,255,255,0.03); }
+        tr:hover td { background:rgba(88,101,242,0.03); }
+        tr:last-child td { border-bottom:none; }
+
+        /* ── Badges ── */
+        .badge { display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:20px; font-size:0.75rem; font-weight:600; }
+        .badge-active { background:rgba(6,214,160,0.12); color:var(--accent3); }
+        .badge-expired { background:rgba(239,68,68,0.12); color:var(--red); }
+        .badge-paused { background:rgba(245,158,11,0.12); color:var(--accent4); }
+        .badge-grace { background:rgba(168,85,247,0.12); color:var(--accent2); }
+        .badge-free { background:rgba(88,101,242,0.12); color:var(--accent-light); }
+        .badge-starter { background:rgba(6,214,160,0.12); color:#22c55e; }
+        .badge-standard { background:rgba(59,130,246,0.12); color:#3b82f6; }
+        .badge-pro { background:rgba(168,85,247,0.12); color:var(--accent2); }
+        .badge-ultimate { background:rgba(245,158,11,0.12); color:var(--accent4); }
+
+        /* ── Server Cards ── */
+        .server-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:1.2rem; margin-bottom:2rem; }
+        .server-card { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:1.5rem; transition:all 0.3s; cursor:pointer; }
+        .server-card:hover { border-color:var(--border-hover); transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+        .server-card .top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; }
+        .server-card .icon { width:48px; height:48px; background:var(--grad2); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+        .server-card h4 { font-family:'Space Grotesk',sans-serif; font-size:1.1rem; font-weight:700; margin-bottom:0.3rem; }
+        .server-card .meta { font-size:0.8rem; color:var(--text3); display:flex; gap:1rem; flex-wrap:wrap; }
+        .server-card .meta span { display:flex; align-items:center; gap:0.3rem; }
+        .server-card .bar { height:4px; background:rgba(255,255,255,0.05); border-radius:4px; margin-top:1rem; overflow:hidden; }
+        .server-card .bar .fill { height:100%; border-radius:4px; background:var(--grad); transition:width 0.6s ease; }
+
+        /* ── Pages ── */
+        .page { display:none; }
+        .page.active { display:block; animation:fadeIn 0.3s ease; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ── Modal ── */
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; display:none; align-items:center; justify-content:center; backdrop-filter:blur(5px); }
+        .modal-overlay.show { display:flex; }
+        .modal { background:var(--bg-card); border:1px solid var(--border); border-radius:20px; padding:2rem; width:500px; max-width:90vw; max-height:80vh; overflow-y:auto; }
+        .modal h3 { font-family:'Space Grotesk',sans-serif; font-size:1.3rem; margin-bottom:1rem; }
+        .modal .field { margin-bottom:1rem; }
+        .modal label { display:block; font-size:0.8rem; color:var(--text3); margin-bottom:0.4rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
+        .modal input, .modal select, .modal textarea { width:100%; padding:0.7rem 1rem; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:0.9rem; font-family:'Inter',sans-serif; outline:none; transition:border-color 0.3s; }
+        .modal input:focus, .modal select:focus, .modal textarea:focus { border-color:var(--accent); }
+        .modal select { cursor:pointer; }
+        .modal select option { background:var(--bg-card); }
+        .modal .actions { display:flex; gap:0.8rem; margin-top:1.5rem; justify-content:flex-end; }
+
+        /* ── Server Detail ── */
+        .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:2rem; }
+        .detail-card { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:1.5rem; }
+        .detail-card h4 { font-family:'Space Grotesk',sans-serif; font-size:1rem; font-weight:700; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
+        .detail-list { list-style:none; }
+        .detail-list li { display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0; border-bottom:1px solid rgba(255,255,255,0.03); font-size:0.85rem; }
+        .detail-list li:last-child { border-bottom:none; }
+        .detail-list .key { color:var(--text3); }
+
+        /* ── Log Items ── */
+        .log-item { display:flex; align-items:flex-start; gap:1rem; padding:0.8rem 1.5rem; border-bottom:1px solid rgba(255,255,255,0.03); }
+        .log-item:last-child { border-bottom:none; }
+        .log-icon { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; }
+        .log-icon.green { background:rgba(6,214,160,0.12); }
+        .log-icon.red { background:rgba(239,68,68,0.12); }
+        .log-icon.blue { background:rgba(88,101,242,0.12); }
+        .log-icon.orange { background:rgba(245,158,11,0.12); }
+        .log-text { flex:1; }
+        .log-text .msg { font-size:0.85rem; }
+        .log-text .time { font-size:0.75rem; color:var(--text3); margin-top:0.2rem; }
+
+        /* ── Search ── */
+        .search-box { display:flex; align-items:center; gap:0.5rem; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px; padding:0.5rem 1rem; }
+        .search-box input { background:none; border:none; color:var(--text); font-size:0.9rem; outline:none; width:200px; font-family:'Inter',sans-serif; }
+        .search-box input::placeholder { color:var(--text3); }
+        .search-box svg { width:16px; height:16px; color:var(--text3); }
+
+        /* ── Danger Zone ── */
+        .danger-zone { background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15); border-radius:16px; padding:1.5rem; }
+        .danger-zone h4 { color:var(--red); font-size:0.95rem; margin-bottom:0.5rem; }
+        .danger-zone p { color:var(--text3); font-size:0.85rem; margin-bottom:1rem; }
+
+        /* ── Empty State ── */
+        .empty { text-align:center; padding:4rem 2rem; color:var(--text3); }
+        .empty .icon { font-size:3rem; margin-bottom:1rem; opacity:0.5; }
+        .empty h3 { color:var(--text2); margin-bottom:0.5rem; }
+
+        /* ── Responsive ── */
+        @media(max-width:768px) {
+            .sidebar { transform:translateX(-100%); }
+            .sidebar.open { transform:translateX(0); }
+            .main { margin-left:0; }
+            .stats-grid { grid-template-columns:1fr 1fr; }
+            .server-grid { grid-template-columns:1fr; }
+            .detail-grid { grid-template-columns:1fr; }
+            .mobile-toggle { display:block !important; }
+        }
+        .mobile-toggle { display:none; position:fixed; top:1rem; left:1rem; z-index:101; background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:0.6rem; cursor:pointer; color:var(--text); }
+    </style>
+</head>
+<body>
+
+<div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+
+<!-- Login Screen -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-box">
+        <h1>Admin Dashboard</h1>
+        <p>Server Builder Bot — Beheer Panel</p>
+        <input type="password" id="loginKey" placeholder="Admin sleutel..." autocomplete="off">
+        <button class="btn btn-accent" onclick="doLogin()" style="width:100%;justify-content:center;padding:0.85rem;font-size:1rem;">Inloggen</button>
+        <div class="login-error" id="loginError">Ongeldige sleutel</div>
+    </div>
+</div>
+
+<!-- Mobile Toggle -->
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">
+    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+</button>
+
+<!-- App -->
+<div class="app" id="app" style="display:none;">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h2>Server Builder</h2>
+            <span>Admin Dashboard</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Dashboard
+            </div>
+            <div class="nav-item" data-page="clients" onclick="showPage('clients')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Klanten
+            </div>
+            <div class="nav-item" data-page="subscriptions" onclick="showPage('subscriptions')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Abonnementen
+            </div>
+            <div class="nav-item" data-page="servers" onclick="showPage('servers')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Discord Servers
+            </div>
+            <div class="nav-section">Systeem</div>
+            <div class="nav-item" data-page="commands" onclick="showPage('commands')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                Command Instructies
+            </div>
+            <div class="nav-item" data-page="analytics" onclick="showPage('analytics')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Analytics
+            </div>
+            <div class="nav-item" data-page="logs" onclick="showPage('logs')">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Logboek
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status"><div class="dot"></div> Bot Online</div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- ── Dashboard Page ── -->
+        <div class="page active" id="page-dashboard">
+            <div class="page-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <div class="sub">Overzicht van je Server Builder Bot</div>
+                </div>
+                <div style="display:flex;gap:0.8rem;">
+                    <button class="btn btn-ghost btn-sm" onclick="refreshData()">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        Ververs
+                    </button>
+                </div>
+            </div>
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div class="table-wrap">
+                    <div class="table-header">
+                        <h3>Recente Activiteit</h3>
+                    </div>
+                    <div id="recentActivity"></div>
+                </div>
+                <div class="table-wrap">
+                    <div class="table-header">
+                        <h3>Bijna Verlopen</h3>
+                        <span class="count" id="expiringCount">0</span>
+                    </div>
+                    <div id="expiringList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Clients Page ── -->
+        <div class="page" id="page-clients">
+            <div class="page-header">
+                <div>
+                    <h1>Klanten</h1>
+                    <div class="sub">Beheer je klanten en toegangsrechten</div>
+                </div>
+                <button class="btn btn-accent" onclick="openModal('addClient')">+ Klant Toevoegen</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header">
+                    <h3>Alle Klanten</h3>
+                    <div style="display:flex;gap:0.8rem;align-items:center;">
+                        <div class="search-box">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input placeholder="Zoek klant..." oninput="filterClients(this.value)">
+                        </div>
+                        <span class="count" id="clientCount">0</span>
+                    </div>
+                </div>
+                <table>
+                    <thead><tr><th>Klant</th><th>ID</th><th>Status</th><th>Tier</th><th>Server</th><th>Acties</th></tr></thead>
+                    <tbody id="clientTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Subscriptions Page ── -->
+        <div class="page" id="page-subscriptions">
+            <div class="page-header">
+                <div>
+                    <h1>Abonnementen</h1>
+                    <div class="sub">Beheer alle actieve en verlopen abonnementen</div>
+                </div>
+                <button class="btn btn-accent" onclick="openModal('addSub')">+ Abonnement Instellen</button>
+            </div>
+            <div class="stats-grid" id="subStats"></div>
+            <div class="table-wrap">
+                <div class="table-header">
+                    <h3>Alle Abonnementen</h3>
+                    <span class="count" id="subCount">0</span>
+                </div>
+                <table>
+                    <thead><tr><th>Klant</th><th>Server</th><th>Tier</th><th>Status</th><th>Verloopt</th><th>Methode</th><th>Acties</th></tr></thead>
+                    <tbody id="subTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Servers Page ── -->
+        <div class="page" id="page-servers">
+            <div class="page-header">
+                <div>
+                    <h1>Discord Servers</h1>
+                    <div class="sub">Overzicht van alle verbonden Discord servers</div>
+                </div>
+            </div>
+            <div class="server-grid" id="serverGrid"></div>
+        </div>
+
+        <!-- ── Server Detail Page ── -->
+        <div class="page" id="page-server-detail">
+            <div class="page-header">
+                <div>
+                    <h1 id="serverDetailName">Server Naam</h1>
+                    <div class="sub" id="serverDetailId">ID: ...</div>
+                </div>
+                <div style="display:flex;gap:0.8rem;">
+                    <button class="btn btn-ghost btn-sm" onclick="showPage('servers')">Terug</button>
+                </div>
+            </div>
+            <div class="detail-grid" id="serverDetail"></div>
+            <div class="danger-zone">
+                <h4>Gevaarlijke Zone</h4>
+                <p>Deze actie kan niet ongedaan gemaakt worden. De server wordt volledig vergrendeld.</p>
+                <button class="btn btn-danger" onclick="stopSubscription()">Abonnement Stoppen & Server Vergrendelen</button>
+            </div>
+        </div>
+
+        <!-- ── Commands Page ── -->
+        <div class="page" id="page-commands">
+            <div class="page-header">
+                <div>
+                    <h1>Command Instructies</h1>
+                    <div class="sub">Alle beschikbare bot commands met uitleg</div>
+                </div>
+            </div>
+            <div id="commandsList"></div>
+        </div>
+
+        <!-- ── Analytics Page ── -->
+        <div class="page" id="page-analytics">
+            <div class="page-header">
+                <div>
+                    <h1>Analytics</h1>
+                    <div class="sub">Website bezoekers en bot statistieken</div>
+                </div>
+            </div>
+            <div class="stats-grid" id="analyticsStats"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div class="table-wrap" style="padding:1.5rem;">
+                    <h3 style="font-family:'Space Grotesk',sans-serif;margin-bottom:1rem;">Bezoekers (laatste 7 dagen)</h3>
+                    <canvas id="visitorsChart" height="200"></canvas>
+                </div>
+                <div class="table-wrap" style="padding:1.5rem;">
+                    <h3 style="font-family:'Space Grotesk',sans-serif;margin-bottom:1rem;">Abonnementen per Tier</h3>
+                    <canvas id="tiersChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Logs Page ── -->
+        <div class="page" id="page-logs">
+            <div class="page-header">
+                <div>
+                    <h1>Logboek</h1>
+                    <div class="sub">Alle acties en wijzigingen</div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header">
+                    <h3>Recente Logs</h3>
+                </div>
+                <div id="logsContainer"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Client Modal -->
+<div class="modal-overlay" id="modal-addClient">
+    <div class="modal">
+        <h3>Klant Toevoegen</h3>
+        <div class="field"><label>Discord User ID</label><input id="newClientId" placeholder="123456789012345678"></div>
+        <div class="field"><label>Discord Naam</label><input id="newClientName" placeholder="Gebruiker#0001"></div>
+        <div class="field"><label>Notities</label><textarea id="newClientNotes" rows="3" placeholder="Optionele notities..."></textarea></div>
+        <div class="field"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="checkbox" id="newClientFree" style="width:auto;"> Gratis toegang geven</label></div>
+        <div class="actions">
+            <button class="btn btn-ghost" onclick="closeModal('addClient')">Annuleren</button>
+            <button class="btn btn-accent" onclick="addClient()">Toevoegen</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Subscription Modal -->
+<div class="modal-overlay" id="modal-addSub">
+    <div class="modal">
+        <h3>Abonnement Instellen</h3>
+        <div class="field"><label>Discord User ID</label><input id="newSubUserId" placeholder="123456789012345678"></div>
+        <div class="field"><label>Server ID</label><input id="newSubGuildId" placeholder="987654321098765432"></div>
+        <div class="field"><label>Tier</label>
+            <select id="newSubTier">
+                <option value="Gratis">Gratis</option>
+                <option value="Starter" selected>Starter (€1.99)</option>
+                <option value="Standard">Standard (€3.99)</option>
+                <option value="Pro">Pro (€6.99)</option>
+                <option value="Ultimate">Ultimate (€9.99)</option>
+            </select>
+        </div>
+        <div class="field"><label>Duur (dagen)</label><input id="newSubDagen" type="number" value="30"></div>
+        <div class="field"><label>Betaalmethode</label><input id="newSubMethode" placeholder="handmatig / robux / sumup"></div>
+        <div class="actions">
+            <button class="btn btn-ghost" onclick="closeModal('addSub')">Annuleren</button>
+            <button class="btn btn-accent" onclick="addSubscription()">Instellen</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ─── Config ─────────────────────────────────────────────────────────
+const ADMIN_KEY = 'sbb-admin-2024';
+const API_BASE = '';  // Set to Pi API URL when available
+
+// ─── Sample Data (replaced by API later) ────────────────────────────
+let DATA = {
+    clients: [
+        { id: 1, user_id: '486139874578', name: 'DreamDev', notes: 'Eerste klant', free: false, created: '2026-05-01' },
+        { id: 2, user_id: '739201847561', name: 'NachtBuilder', notes: 'Roblox community', free: false, created: '2026-05-15' },
+        { id: 3, user_id: '612847395012', name: 'GamingZone_NL', notes: '', free: true, created: '2026-06-01' },
+    ],
+    subscriptions: [
+        { user_id: '486139874578', user_name: 'DreamDev', guild_id: '1001', guild_name: 'DreamDev Community', tier: 'Pro', status: 'active', verloop: '2026-07-01', methode: 'sumup', start: '2026-06-01' },
+        { user_id: '739201847561', user_name: 'NachtBuilder', guild_id: '1002', guild_name: 'Nacht Gaming', tier: 'Standard', status: 'active', verloop: '2026-06-18', methode: 'robux', start: '2026-05-19' },
+        { user_id: '612847395012', user_name: 'GamingZone_NL', guild_id: '1003', guild_name: 'GamingZone NL', tier: 'Gratis', status: 'active', verloop: '2026-07-10', methode: 'gratis', start: '2026-06-10' },
+        { user_id: '901234567890', user_name: 'TestUser', guild_id: '1004', guild_name: 'Test Server', tier: 'Starter', status: 'expired', verloop: '2026-06-05', methode: 'sumup', start: '2026-05-06' },
+    ],
+    servers: [
+        { id: '1001', name: 'DreamDev Community', members: 156, channels: 24, roles: 12, owner: 'DreamDev', sub_status: 'active', tier: 'Pro' },
+        { id: '1002', name: 'Nacht Gaming', members: 89, channels: 18, roles: 8, owner: 'NachtBuilder', sub_status: 'active', tier: 'Standard' },
+        { id: '1003', name: 'GamingZone NL', members: 234, channels: 10, roles: 5, owner: 'GamingZone_NL', sub_status: 'active', tier: 'Gratis' },
+        { id: '1004', name: 'Test Server', members: 12, channels: 8, roles: 4, owner: 'TestUser', sub_status: 'expired', tier: 'Starter' },
+    ],
+    logs: [
+        { type: 'green', icon: '✅', msg: 'Abonnement ingesteld voor DreamDev — Pro', time: '2 uur geleden' },
+        { type: 'blue', icon: '💰', msg: 'SumUp betaling ontvangen — €6.99', time: '2 uur geleden' },
+        { type: 'green', icon: '🔓', msg: 'Server ontgrendeld: GamingZone NL', time: '5 uur geleden' },
+        { type: 'orange', icon: '⚠️', msg: 'Abonnement bijna verlopen: NachtBuilder (3 dagen)', time: '6 uur geleden' },
+        { type: 'red', icon: '🔒', msg: 'Server vergrendeld: OldServer (abo verlopen)', time: '1 dag geleden' },
+        { type: 'blue', icon: '👤', msg: 'Nieuwe klant: GamingZone_NL toegevoegd', time: '2 dagen geleden' },
+        { type: 'green', icon: '🔄', msg: 'Abonnement verlengd: NachtBuilder (+30 dagen)', time: '3 dagen geleden' },
+        { type: 'red', icon: '🛑', msg: 'Abonnement gestopt: TestUser', time: '1 week geleden' },
+    ],
+    analytics: {
+        visitors: [45, 62, 38, 91, 78, 55, 83],
+        days: ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'],
+        total_visitors: 452,
+        total_members: 491,
+        uptime: '99.8%',
+    }
+};
+
+// ─── Auth ───────────────────────────────────────────────────────────
+function doLogin() {
+    const key = document.getElementById('loginKey').value;
+    if (key === ADMIN_KEY) {
+        sessionStorage.setItem('auth', 'true');
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('app').style.display = 'flex';
+        renderAll();
+    } else {
+        document.getElementById('loginError').style.display = 'block';
+        document.getElementById('loginKey').style.borderColor = 'var(--red)';
+        setTimeout(() => {
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('loginKey').style.borderColor = '';
+        }, 3000);
+    }
+}
+document.getElementById('loginKey').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+if (sessionStorage.getItem('auth')) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').style.display = 'flex';
+    setTimeout(renderAll, 100);
+}
+
+// ─── Navigation ─────────────────────────────────────────────────────
+function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    const nav = document.querySelector(`.nav-item[data-page="${page}"]`);
+    if (nav) nav.classList.add('active');
+    document.querySelector('.sidebar').classList.remove('open');
+}
+
+// ─── Modals ─────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById('modal-' + id).classList.add('show'); }
+function closeModal(id) { document.getElementById('modal-' + id).classList.remove('show'); }
+
+// ─── Render Functions ───────────────────────────────────────────────
+function renderAll() {
+    renderDashboard();
+    renderClients();
+    renderSubscriptions();
+    renderServers();
+    renderCommands();
+    renderAnalytics();
+    renderLogs();
+}
+
+function renderDashboard() {
+    const active = DATA.subscriptions.filter(s => s.status === 'active').length;
+    const expired = DATA.subscriptions.filter(s => s.status === 'expired').length;
+    const revenue = DATA.subscriptions.filter(s => s.status === 'active').reduce((sum, s) => {
+        const prices = { 'Gratis': 0, 'Starter': 1.99, 'Standard': 3.99, 'Pro': 6.99, 'Ultimate': 9.99 };
+        return sum + (prices[s.tier] || 0);
+    }, 0);
+
+    document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="label">Actieve Abonnementen</div><div class="value">${active}</div><div class="change up">+${active} deze maand</div></div>
+        <div class="stat-card"><div class="label">Totaal Klanten</div><div class="value">${DATA.clients.length}</div></div>
+        <div class="stat-card"><div class="label">Discord Servers</div><div class="value">${DATA.servers.length}</div></div>
+        <div class="stat-card"><div class="label">Maandelijkse Omzet</div><div class="value">&euro;${revenue.toFixed(2)}</div><div class="change up">MRR</div></div>
+    `;
+
+    // Recent activity
+    document.getElementById('recentActivity').innerHTML = DATA.logs.slice(0, 5).map(l => `
+        <div class="log-item">
+            <div class="log-icon ${l.type}">${l.icon}</div>
+            <div class="log-text"><div class="msg">${l.msg}</div><div class="time">${l.time}</div></div>
+        </div>
+    `).join('');
+
+    // Expiring
+    const now = new Date();
+    const expiring = DATA.subscriptions.filter(s => {
+        if (s.status !== 'active') return false;
+        const diff = (new Date(s.verloop) - now) / (1000*60*60*24);
+        return diff <= 7 && diff > 0;
+    });
+    document.getElementById('expiringCount').textContent = expiring.length;
+    document.getElementById('expiringList').innerHTML = expiring.length ? expiring.map(s => {
+        const days = Math.ceil((new Date(s.verloop) - now) / (1000*60*60*24));
+        return `<div class="log-item">
+            <div class="log-icon orange">⏰</div>
+            <div class="log-text"><div class="msg"><strong>${s.user_name}</strong> — ${s.guild_name}</div><div class="time">${s.tier} | Nog ${days} dagen</div></div>
+        </div>`;
+    }).join('') : '<div class="empty" style="padding:2rem"><div class="icon">✅</div><p style="color:var(--text3)">Geen abonnementen bijna verlopen</p></div>';
+}
+
+function renderClients() {
+    document.getElementById('clientCount').textContent = DATA.clients.length;
+    document.getElementById('clientTable').innerHTML = DATA.clients.map(c => {
+        const sub = DATA.subscriptions.find(s => s.user_id === c.user_id && s.status === 'active');
+        return `<tr>
+            <td><strong>${c.name}</strong></td>
+            <td style="font-family:monospace;font-size:0.8rem;color:var(--text3)">${c.user_id}</td>
+            <td>${c.free ? '<span class="badge badge-free">Gratis Toegang</span>' : (sub ? '<span class="badge badge-active">Actief</span>' : '<span class="badge badge-expired">Geen Abo</span>')}</td>
+            <td>${sub ? `<span class="badge badge-${sub.tier.toLowerCase()}">${sub.tier}</span>` : '—'}</td>
+            <td>${sub ? sub.guild_name : '—'}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="viewClient('${c.user_id}')">Bekijk</button></td>
+        </tr>`;
+    }).join('');
+}
+
+function filterClients(q) {
+    const rows = document.querySelectorAll('#clientTable tr');
+    rows.forEach(r => { r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none'; });
+}
+
+function renderSubscriptions() {
+    const active = DATA.subscriptions.filter(s => s.status === 'active').length;
+    const paused = DATA.subscriptions.filter(s => s.status === 'paused').length;
+    const expired = DATA.subscriptions.filter(s => s.status === 'expired').length;
+
+    document.getElementById('subStats').innerHTML = `
+        <div class="stat-card"><div class="label">Actief</div><div class="value">${active}</div></div>
+        <div class="stat-card"><div class="label">Gepauzeerd</div><div class="value">${paused}</div></div>
+        <div class="stat-card"><div class="label">Verlopen</div><div class="value">${expired}</div></div>
+        <div class="stat-card"><div class="label">Totaal</div><div class="value">${DATA.subscriptions.length}</div></div>
+    `;
+
+    document.getElementById('subCount').textContent = DATA.subscriptions.length;
+    document.getElementById('subTable').innerHTML = DATA.subscriptions.map(s => {
+        const statusMap = { active: ['badge-active', 'Actief'], expired: ['badge-expired', 'Verlopen'], paused: ['badge-paused', 'Gepauzeerd'], grace: ['badge-grace', 'Grace Period'] };
+        const [cls, label] = statusMap[s.status] || ['badge-expired', s.status];
+        const verloop = new Date(s.verloop);
+        return `<tr>
+            <td><strong>${s.user_name}</strong></td>
+            <td>${s.guild_name}</td>
+            <td><span class="badge badge-${s.tier.toLowerCase()}">${s.tier}</span></td>
+            <td><span class="badge ${cls}">${label}</span></td>
+            <td>${verloop.toLocaleDateString('nl-NL')}</td>
+            <td>${s.methode}</td>
+            <td style="display:flex;gap:0.4rem;">
+                ${s.status === 'active' ? `<button class="btn btn-ghost btn-sm" onclick="pauseSub('${s.user_id}','${s.guild_id}')">Pauzeer</button>` : ''}
+                ${s.status === 'active' ? `<button class="btn btn-danger btn-sm" onclick="stopSub('${s.user_id}','${s.guild_id}')">Stop</button>` : ''}
+                ${s.status === 'expired' ? `<button class="btn btn-success btn-sm" onclick="renewSub('${s.user_id}','${s.guild_id}')">Verleng</button>` : ''}
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function renderServers() {
+    document.getElementById('serverGrid').innerHTML = DATA.servers.map(s => {
+        const statusColor = s.sub_status === 'active' ? 'var(--accent3)' : 'var(--red)';
+        const pct = Math.min(100, (s.members / 300) * 100);
+        return `<div class="server-card" onclick="showServerDetail('${s.id}')">
+            <div class="top">
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    <div class="icon">${s.name.charAt(0)}</div>
+                    <div>
+                        <h4>${s.name}</h4>
+                        <span class="badge badge-${s.tier.toLowerCase()}">${s.tier}</span>
+                    </div>
+                </div>
+                <span style="width:10px;height:10px;border-radius:50%;background:${statusColor};box-shadow:0 0 8px ${statusColor};"></span>
+            </div>
+            <div class="meta">
+                <span>👥 ${s.members} leden</span>
+                <span>💬 ${s.channels} kanalen</span>
+                <span>🎭 ${s.roles} rollen</span>
+            </div>
+            <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join('');
+}
+
+function showServerDetail(id) {
+    const s = DATA.servers.find(sv => sv.id === id);
+    if (!s) return;
+    document.getElementById('serverDetailName').textContent = s.name;
+    document.getElementById('serverDetailId').textContent = `ID: ${s.id}`;
+
+    const sub = DATA.subscriptions.find(sb => sb.guild_id === id);
+
+    document.getElementById('serverDetail').innerHTML = `
+        <div class="detail-card">
+            <h4>📊 Server Info</h4>
+            <ul class="detail-list">
+                <li><span class="key">Naam</span><span>${s.name}</span></li>
+                <li><span class="key">Server ID</span><span style="font-family:monospace">${s.id}</span></li>
+                <li><span class="key">Leden</span><span>${s.members}</span></li>
+                <li><span class="key">Kanalen</span><span>${s.channels}</span></li>
+                <li><span class="key">Rollen</span><span>${s.roles}</span></li>
+                <li><span class="key">Eigenaar</span><span>${s.owner}</span></li>
+            </ul>
+        </div>
+        <div class="detail-card">
+            <h4>📅 Abonnement</h4>
+            <ul class="detail-list">
+                <li><span class="key">Tier</span><span class="badge badge-${s.tier.toLowerCase()}">${s.tier}</span></li>
+                <li><span class="key">Status</span><span class="badge badge-${s.sub_status === 'active' ? 'active' : 'expired'}">${s.sub_status === 'active' ? 'Actief' : 'Verlopen'}</span></li>
+                ${sub ? `<li><span class="key">Verloopt</span><span>${new Date(sub.verloop).toLocaleDateString('nl-NL')}</span></li>` : ''}
+                ${sub ? `<li><span class="key">Methode</span><span>${sub.methode}</span></li>` : ''}
+                ${sub ? `<li><span class="key">Start</span><span>${new Date(sub.start).toLocaleDateString('nl-NL')}</span></li>` : ''}
+            </ul>
+        </div>
+        <div class="detail-card" style="grid-column:span 2">
+            <h4>👥 Rollen Overzicht</h4>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+                ${['Admin', 'Moderator', 'Member', 'VIP', 'Bot'].slice(0, s.roles).map(r =>
+                    `<span class="badge badge-active">${r}</span>`
+                ).join('')}
+            </div>
+        </div>
+    `;
+    showPage('server-detail');
+}
+
+function renderCommands() {
+    const commands = [
+        { cat: 'Abonnement Beheer', items: [
+            { cmd: '/sub instellen', desc: 'Stel een abonnement in voor een gebruiker + server', args: '<user> <server_id> <tier> [dagen] [methode]' },
+            { cmd: '/sub bekijken', desc: 'Bekijk abonnement(en) van een gebruiker', args: '[user]' },
+            { cmd: '/sub stoppen', desc: 'Stop een abonnement handmatig', args: '<user> <server_id>' },
+            { cmd: '/sub pauzeren', desc: 'Pauzeer een abonnement (verlooptijd wordt verlengd)', args: '<user> <server_id>' },
+            { cmd: '/sub hervatten', desc: 'Hervat een gepauzeerd abonnement', args: '<user> <server_id>' },
+            { cmd: '/sub verlengen', desc: 'Verleng een abonnement met X dagen', args: '<user> <server_id> [dagen]' },
+            { cmd: '/sub vergrendel', desc: 'Vergrendel alle kanalen in een server', args: '<server_id>' },
+            { cmd: '/sub ontgrendel', desc: 'Ontgrendel alle kanalen in een server', args: '<server_id>' },
+            { cmd: '/sub logs', desc: 'Bekijk het logboek van alle acties', args: '[user]' },
+        ]},
+        { cat: 'Klanten Beheer', items: [
+            { cmd: '/klant toevoegen', desc: 'Voeg een nieuwe klant toe', args: '<user> [notities] [gratis]' },
+            { cmd: '/klant verwijderen', desc: 'Verwijder een klant', args: '<user>' },
+            { cmd: '/klant lijst', desc: 'Bekijk alle klanten', args: '' },
+        ]},
+        { cat: 'Toegang & Whitelist', items: [
+            { cmd: '/whitelist', desc: 'Beheer de whitelist (toevoegen/verwijderen/bekijken)', args: '<actie> [user]' },
+            { cmd: '/authorize', desc: 'Machtig een gebruiker voor bouw-commands', args: '<user_id>' },
+            { cmd: '/deauthorize', desc: 'Verwijder rechten van een gebruiker', args: '<user_id>' },
+        ]},
+        { cat: 'Bouw Commands', items: [
+            { cmd: '/autobuild', desc: 'AI-powered server builder — beschrijf je server', args: '<beschrijving>' },
+            { cmd: '/build', desc: 'Bouw een server met een template', args: '<template_naam>' },
+            { cmd: '/templates', desc: 'Bekijk alle beschikbare templates', args: '' },
+        ]},
+        { cat: 'Betaling & Shop', items: [
+            { cmd: '/koop', desc: 'Koop een template / start abonnement', args: '' },
+            { cmd: '/prijzen', desc: 'Bekijk het prijzenoverzicht', args: '' },
+            { cmd: '/balans', desc: 'Bekijk je eigen abonnement en aankopen', args: '' },
+            { cmd: '/mijn-abo', desc: 'Quick check van je abonnement status', args: '' },
+            { cmd: '/panel', desc: 'Plaats het shop paneel in een kanaal', args: '' },
+        ]},
+    ];
+
+    document.getElementById('commandsList').innerHTML = commands.map(cat => `
+        <div class="table-wrap" style="margin-bottom:1.2rem;">
+            <div class="table-header"><h3>${cat.cat}</h3><span class="count">${cat.items.length}</span></div>
+            <table>
+                <thead><tr><th>Command</th><th>Beschrijving</th><th>Argumenten</th></tr></thead>
+                <tbody>${cat.items.map(c => `
+                    <tr>
+                        <td><code style="background:rgba(88,101,242,0.1);padding:0.2rem 0.6rem;border-radius:6px;color:var(--accent-light);font-size:0.85rem;">${c.cmd}</code></td>
+                        <td>${c.desc}</td>
+                        <td style="color:var(--text3);font-family:monospace;font-size:0.8rem;">${c.args || '—'}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table>
+        </div>
+    `).join('');
+}
+
+function renderAnalytics() {
+    document.getElementById('analyticsStats').innerHTML = `
+        <div class="stat-card"><div class="label">Website Bezoekers (7d)</div><div class="value">${DATA.analytics.total_visitors}</div></div>
+        <div class="stat-card"><div class="label">Totaal Leden</div><div class="value">${DATA.analytics.total_members}</div></div>
+        <div class="stat-card"><div class="label">Bot Uptime</div><div class="value">${DATA.analytics.uptime}</div></div>
+        <div class="stat-card"><div class="label">Servers</div><div class="value">${DATA.servers.length}</div></div>
+    `;
+    drawCharts();
+}
+
+function drawCharts() {
+    // Simple bar chart for visitors
+    const vc = document.getElementById('visitorsChart');
+    if (!vc) return;
+    const ctx = vc.getContext('2d');
+    const w = vc.width = vc.parentElement.clientWidth - 30;
+    const h = vc.height = 200;
+    const data = DATA.analytics.visitors;
+    const max = Math.max(...data) * 1.2;
+    const barW = (w - 60) / data.length;
+    const pad = 30;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const y = pad + ((h - pad * 2) / 4) * i;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - 10, y); ctx.stroke();
+    }
+
+    // Bars
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#5865F2');
+    grad.addColorStop(1, '#a855f7');
+
+    data.forEach((v, i) => {
+        const bh = (v / max) * (h - pad * 2);
+        const x = pad + i * barW + barW * 0.2;
+        const bw = barW * 0.6;
+        const y = h - pad - bh;
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, [6, 6, 0, 0]);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#6b6b8d';
+        ctx.font = '11px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillText(DATA.analytics.days[i], x + bw / 2, h - 8);
+
+        // Value
+        ctx.fillStyle = '#c4c4e0';
+        ctx.fillText(v, x + bw / 2, y - 8);
+    });
+
+    // Tiers donut chart
+    const tc = document.getElementById('tiersChart');
+    if (!tc) return;
+    const ctx2 = tc.getContext('2d');
+    const w2 = tc.width = tc.parentElement.clientWidth - 30;
+    const h2 = tc.height = 200;
+    const cx = w2 / 2;
+    const cy = h2 / 2;
+    const r = 70;
+    const ri = 45;
+
+    const tiers = {};
+    DATA.subscriptions.forEach(s => { tiers[s.tier] = (tiers[s.tier] || 0) + 1; });
+    const tierColors = { 'Gratis': '#5865F2', 'Starter': '#22c55e', 'Standard': '#3b82f6', 'Pro': '#a855f7', 'Ultimate': '#f59e0b' };
+    const total = DATA.subscriptions.length;
+    let angle = -Math.PI / 2;
+
+    ctx2.clearRect(0, 0, w2, h2);
+
+    Object.entries(tiers).forEach(([tier, count]) => {
+        const slice = (count / total) * Math.PI * 2;
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, r, angle, angle + slice);
+        ctx2.arc(cx, cy, ri, angle + slice, angle, true);
+        ctx2.closePath();
+        ctx2.fillStyle = tierColors[tier] || '#666';
+        ctx2.fill();
+        angle += slice;
+    });
+
+    // Center text
+    ctx2.fillStyle = '#fff';
+    ctx2.font = 'bold 24px Space Grotesk';
+    ctx2.textAlign = 'center';
+    ctx2.textBaseline = 'middle';
+    ctx2.fillText(total, cx, cy - 8);
+    ctx2.fillStyle = '#6b6b8d';
+    ctx2.font = '11px Inter';
+    ctx2.fillText('totaal', cx, cy + 12);
+
+    // Legend
+    let ly = 10;
+    Object.entries(tiers).forEach(([tier, count]) => {
+        ctx2.fillStyle = tierColors[tier] || '#666';
+        ctx2.fillRect(w2 - 120, ly, 10, 10);
+        ctx2.fillStyle = '#c4c4e0';
+        ctx2.font = '12px Inter';
+        ctx2.textAlign = 'left';
+        ctx2.fillText(`${tier} (${count})`, w2 - 105, ly + 9);
+        ly += 20;
+    });
+}
+
+function renderLogs() {
+    document.getElementById('logsContainer').innerHTML = DATA.logs.map(l => `
+        <div class="log-item">
+            <div class="log-icon ${l.type}">${l.icon}</div>
+            <div class="log-text"><div class="msg">${l.msg}</div><div class="time">${l.time}</div></div>
+        </div>
+    `).join('');
+}
+
+// ─── Actions ────────────────────────────────────────────────────────
+function addClient() {
+    const id = document.getElementById('newClientId').value;
+    const name = document.getElementById('newClientName').value;
+    const notes = document.getElementById('newClientNotes').value;
+    const free = document.getElementById('newClientFree').checked;
+    if (!id || !name) { alert('Vul alle velden in'); return; }
+    DATA.clients.push({ id: DATA.clients.length + 1, user_id: id, name, notes, free, created: new Date().toISOString().split('T')[0] });
+    DATA.logs.unshift({ type: 'blue', icon: '👤', msg: `Klant ${name} toegevoegd`, time: 'Zojuist' });
+    closeModal('addClient');
+    renderAll();
+}
+
+function addSubscription() {
+    const userId = document.getElementById('newSubUserId').value;
+    const guildId = document.getElementById('newSubGuildId').value;
+    const tier = document.getElementById('newSubTier').value;
+    const dagen = parseInt(document.getElementById('newSubDagen').value) || 30;
+    const methode = document.getElementById('newSubMethode').value || 'handmatig';
+    if (!userId || !guildId) { alert('Vul alle velden in'); return; }
+    const verloop = new Date(); verloop.setDate(verloop.getDate() + dagen);
+    DATA.subscriptions.push({ user_id: userId, user_name: userId, guild_id: guildId, guild_name: `Server ${guildId}`, tier, status: 'active', verloop: verloop.toISOString().split('T')[0], methode, start: new Date().toISOString().split('T')[0] });
+    DATA.logs.unshift({ type: 'green', icon: '✅', msg: `Abonnement ingesteld: ${tier} voor ${userId}`, time: 'Zojuist' });
+    closeModal('addSub');
+    renderAll();
+}
+
+function pauseSub(uid, gid) {
+    const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
+    if (s) { s.status = 'paused'; DATA.logs.unshift({ type: 'orange', icon: '⏸️', msg: `Abonnement gepauzeerd: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+}
+
+function stopSub(uid, gid) {
+    if (!confirm('Weet je zeker dat je dit abonnement wilt stoppen?')) return;
+    const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
+    if (s) { s.status = 'expired'; DATA.logs.unshift({ type: 'red', icon: '🛑', msg: `Abonnement gestopt: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+}
+
+function renewSub(uid, gid) {
+    const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
+    if (s) { const v = new Date(); v.setDate(v.getDate() + 30); s.verloop = v.toISOString().split('T')[0]; s.status = 'active'; DATA.logs.unshift({ type: 'green', icon: '🔄', msg: `Abonnement verlengd: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+}
+
+function stopSubscription() {
+    if (!confirm('WAARSCHUWING: Dit stopt het abonnement en vergrendelt de hele server. Weet je het zeker?')) return;
+    alert('Abonnement gestopt en server vergrendeld. (In productie wordt dit via de bot API gedaan)');
+    showPage('servers');
+}
+
+function viewClient(uid) {
+    showPage('subscriptions');
+}
+
+function refreshData() {
+    renderAll();
+}
+
+// ─── Window resize handler for charts ───────────────────────────────
+window.addEventListener('resize', () => { if (document.getElementById('page-analytics').classList.contains('active')) drawCharts(); });
+</script>
+</body>
+</html>
