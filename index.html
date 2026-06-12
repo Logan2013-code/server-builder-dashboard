@@ -471,44 +471,21 @@
 
 <script>
 // ─── Config ─────────────────────────────────────────────────────────
-const ADMIN_KEY = 'sbb-admin-2024';
+const ADMIN_KEY = '8250';
 const API_BASE = '';  // Set to Pi API URL when available
 
 // ─── Sample Data (replaced by API later) ────────────────────────────
 let DATA = {
-    clients: [
-        { id: 1, user_id: '486139874578', name: 'DreamDev', notes: 'Eerste klant', free: false, created: '2026-05-01' },
-        { id: 2, user_id: '739201847561', name: 'NachtBuilder', notes: 'Roblox community', free: false, created: '2026-05-15' },
-        { id: 3, user_id: '612847395012', name: 'GamingZone_NL', notes: '', free: true, created: '2026-06-01' },
-    ],
-    subscriptions: [
-        { user_id: '486139874578', user_name: 'DreamDev', guild_id: '1001', guild_name: 'DreamDev Community', tier: 'Pro', status: 'active', verloop: '2026-07-01', methode: 'sumup', start: '2026-06-01' },
-        { user_id: '739201847561', user_name: 'NachtBuilder', guild_id: '1002', guild_name: 'Nacht Gaming', tier: 'Standard', status: 'active', verloop: '2026-06-18', methode: 'robux', start: '2026-05-19' },
-        { user_id: '612847395012', user_name: 'GamingZone_NL', guild_id: '1003', guild_name: 'GamingZone NL', tier: 'Gratis', status: 'active', verloop: '2026-07-10', methode: 'gratis', start: '2026-06-10' },
-        { user_id: '901234567890', user_name: 'TestUser', guild_id: '1004', guild_name: 'Test Server', tier: 'Starter', status: 'expired', verloop: '2026-06-05', methode: 'sumup', start: '2026-05-06' },
-    ],
-    servers: [
-        { id: '1001', name: 'DreamDev Community', members: 156, channels: 24, roles: 12, owner: 'DreamDev', sub_status: 'active', tier: 'Pro' },
-        { id: '1002', name: 'Nacht Gaming', members: 89, channels: 18, roles: 8, owner: 'NachtBuilder', sub_status: 'active', tier: 'Standard' },
-        { id: '1003', name: 'GamingZone NL', members: 234, channels: 10, roles: 5, owner: 'GamingZone_NL', sub_status: 'active', tier: 'Gratis' },
-        { id: '1004', name: 'Test Server', members: 12, channels: 8, roles: 4, owner: 'TestUser', sub_status: 'expired', tier: 'Starter' },
-    ],
-    logs: [
-        { type: 'green', icon: '✅', msg: 'Abonnement ingesteld voor DreamDev — Pro', time: '2 uur geleden' },
-        { type: 'blue', icon: '💰', msg: 'SumUp betaling ontvangen — €6.99', time: '2 uur geleden' },
-        { type: 'green', icon: '🔓', msg: 'Server ontgrendeld: GamingZone NL', time: '5 uur geleden' },
-        { type: 'orange', icon: '⚠️', msg: 'Abonnement bijna verlopen: NachtBuilder (3 dagen)', time: '6 uur geleden' },
-        { type: 'red', icon: '🔒', msg: 'Server vergrendeld: OldServer (abo verlopen)', time: '1 dag geleden' },
-        { type: 'blue', icon: '👤', msg: 'Nieuwe klant: GamingZone_NL toegevoegd', time: '2 dagen geleden' },
-        { type: 'green', icon: '🔄', msg: 'Abonnement verlengd: NachtBuilder (+30 dagen)', time: '3 dagen geleden' },
-        { type: 'red', icon: '🛑', msg: 'Abonnement gestopt: TestUser', time: '1 week geleden' },
-    ],
+    clients: [],
+    subscriptions: [],
+    servers: [],
+    logs: [],
     analytics: {
-        visitors: [45, 62, 38, 91, 78, 55, 83],
+        visitors: [0, 0, 0, 0, 0, 0, 0],
         days: ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'],
-        total_visitors: 452,
-        total_members: 491,
-        uptime: '99.8%',
+        total_visitors: 0,
+        total_members: 0,
+        uptime: '—',
     }
 };
 
