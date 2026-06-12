@@ -474,8 +474,8 @@
 const ADMIN_KEY = '8250';
 const API_BASE = '';  // Set to Pi API URL when available
 
-// ─── Sample Data (replaced by API later) ────────────────────────────
-let DATA = {
+// ─── Data met localStorage opslag ───────────────────────────────────
+const DEFAULT_DATA = {
     clients: [],
     subscriptions: [],
     servers: [],
@@ -488,6 +488,20 @@ let DATA = {
         uptime: '—',
     }
 };
+
+function loadData() {
+    try {
+        const saved = localStorage.getItem('sbb_dashboard_data');
+        if (saved) return JSON.parse(saved);
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveData() {
+    localStorage.setItem('sbb_dashboard_data', JSON.stringify(DATA));
+}
+
+let DATA = loadData();
 
 // ─── Auth ───────────────────────────────────────────────────────────
 function doLogin() {
@@ -882,6 +896,7 @@ function addClient() {
     if (!id || !name) { alert('Vul alle velden in'); return; }
     DATA.clients.push({ id: DATA.clients.length + 1, user_id: id, name, notes, free, created: new Date().toISOString().split('T')[0] });
     DATA.logs.unshift({ type: 'blue', icon: '👤', msg: `Klant ${name} toegevoegd`, time: 'Zojuist' });
+    saveData();
     closeModal('addClient');
     renderAll();
 }
@@ -896,24 +911,25 @@ function addSubscription() {
     const verloop = new Date(); verloop.setDate(verloop.getDate() + dagen);
     DATA.subscriptions.push({ user_id: userId, user_name: userId, guild_id: guildId, guild_name: `Server ${guildId}`, tier, status: 'active', verloop: verloop.toISOString().split('T')[0], methode, start: new Date().toISOString().split('T')[0] });
     DATA.logs.unshift({ type: 'green', icon: '✅', msg: `Abonnement ingesteld: ${tier} voor ${userId}`, time: 'Zojuist' });
+    saveData();
     closeModal('addSub');
     renderAll();
 }
 
 function pauseSub(uid, gid) {
     const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
-    if (s) { s.status = 'paused'; DATA.logs.unshift({ type: 'orange', icon: '⏸️', msg: `Abonnement gepauzeerd: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+    if (s) { s.status = 'paused'; DATA.logs.unshift({ type: 'orange', icon: '⏸️', msg: `Abonnement gepauzeerd: ${s.user_name}`, time: 'Zojuist' }); saveData(); renderAll(); }
 }
 
 function stopSub(uid, gid) {
     if (!confirm('Weet je zeker dat je dit abonnement wilt stoppen?')) return;
     const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
-    if (s) { s.status = 'expired'; DATA.logs.unshift({ type: 'red', icon: '🛑', msg: `Abonnement gestopt: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+    if (s) { s.status = 'expired'; DATA.logs.unshift({ type: 'red', icon: '🛑', msg: `Abonnement gestopt: ${s.user_name}`, time: 'Zojuist' }); saveData(); renderAll(); }
 }
 
 function renewSub(uid, gid) {
     const s = DATA.subscriptions.find(s => s.user_id === uid && s.guild_id === gid);
-    if (s) { const v = new Date(); v.setDate(v.getDate() + 30); s.verloop = v.toISOString().split('T')[0]; s.status = 'active'; DATA.logs.unshift({ type: 'green', icon: '🔄', msg: `Abonnement verlengd: ${s.user_name}`, time: 'Zojuist' }); renderAll(); }
+    if (s) { const v = new Date(); v.setDate(v.getDate() + 30); s.verloop = v.toISOString().split('T')[0]; s.status = 'active'; DATA.logs.unshift({ type: 'green', icon: '🔄', msg: `Abonnement verlengd: ${s.user_name}`, time: 'Zojuist' }); saveData(); renderAll(); }
 }
 
 function stopSubscription() {
